@@ -979,11 +979,8 @@ function renderAdviento(){
   if(mineView){
     var done=0;
     cells=order.map(function(n){var d=advDoor(state.me,n);if(d&&(d.titulo||d.texto||d.foto)){done++;}return advTileHtml(n,d,true);}).join('');
-    h+='<p class="advnote">Lo que escribas aquí lo verá '+esc(pname)+' el día de cada puerta, no antes. Puedes cambiarlo cuando quieras. '+done+' de 24 preparadas.</p>';
   }else{
     cells=order.map(function(n){return advTileHtml(n,pid?advDoor(pid,n):null,false);}).join('');
-    if(!pid){h+='<p class="advnote">Todavía no hay puertas preparadas para ti. Cuando '+esc(pname)+' prepare alguna, saldrá aquí.</p>';}
-    else{h+='<p class="advnote">Calendario de '+esc(pname)+' para ti. Cada puerta se abre su día.</p>';}
   }
   h+='<div class="advgrid">'+cells+'</div>';
   box.innerHTML=h;
