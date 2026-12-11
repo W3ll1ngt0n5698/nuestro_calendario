@@ -490,6 +490,13 @@ html[data-glass="on"] .door.locked,html[data-glass="on"] .door.empty,html[data-g
 .polamini{width:96px;height:96px;border-radius:8px;background:var(--surface);border:1px dashed var(--line);overflow:hidden;flex:none}
 .polamini img{width:100%;height:100%;object-fit:cover;display:block}
 @media (prefers-reduced-motion: reduce){.vinyl,.door.today{animation:none!important}}
+.status:empty{display:none}
+.sync{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;border:3px solid var(--bg);background:var(--muted);pointer-events:none;transition:background-color .3s ease}
+.sync.ok{background:#34C759}
+.sync.warn{background:var(--gold)}
+.sync.wait{animation:syncwait 1.2s ease-in-out infinite}
+@keyframes syncwait{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.sync.wait{animation:none}}
 </style>
 
 <div class="login" id="login" hidden><div class="login-box"><img src="icons/icon-indigo-180.png" alt=""><h2>Nuestro calendario</h2><p>Entra con tu correo y tu contraseña.</p><form id="lform"><label for="lemail">Correo</label><input type="text" id="lemail" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off"><label for="lpass">Contraseña</label><input type="password" id="lpass" autocomplete="current-password"><button class="btn main" type="submit">Entrar</button></form><p class="err" id="lerr" role="alert"></p></div></div>
@@ -734,21 +741,24 @@ function renderHead(){
   var n=state.names,nm=(n.a&&n.b)?n.a+' & '+n.b:(n.a||n.b||'');
   document.getElementById('hname').textContent=nm||'Nuestro calendario';
   document.getElementById('hsub').textContent=nm?'Nuestro calendario':'Toca la foto para poner vuestros nombres';
-  document.getElementById('avwrap').innerHTML='<button class="avatar" type="button" data-action="perfil" aria-label="Editar nombres y foto">'+avatarInner(state.photo)+'</button><span class="badge">'+PENCIL+'</span>';
+  document.getElementById('avwrap').innerHTML='<button class="avatar" type="button" data-action="perfil" aria-label="Editar nombres y foto">'+avatarInner(state.photo)+'</button><span class="badge">'+PENCIL+'</span><span class="sync" id="syncdot" role="img"></span>';
+  renderStatus();
 }
 function pill(cls,txt){return '<span class="pill '+cls+'"><i></i><span>'+esc(txt)+'</span></span>';}
 function renderStatus(){
-  var h='';
-  if(state.notice){h=pill('warn',state.notice);}
+  var h='',dot='wait',lbl='Conectando...';
+  if(state.notice){h=pill('warn',state.notice);dot='warn';lbl=state.notice;}
   else if(state.mode==='cloud'){
-    if(state.readOnly){h=pill('warn','Solo puedes mirar: no tienes permiso para cambiar cosas.');}
-    else if(state.slow){h=pill('warn','Todavía no consigo conectar. Lo que ves puede no estar al día.');}
-    else if(state.loaded){h=pill('ok','Sincronizado en directo');}
-    else{h=pill('wait','Conectando con vuestros datos...');}
+    if(state.readOnly){h=pill('warn','Solo puedes mirar: no tienes permiso para cambiar cosas.');dot='warn';lbl='Solo puedes mirar';}
+    else if(state.slow){h=pill('warn','Todavía no consigo conectar. Lo que ves puede no estar al día.');dot='warn';lbl='Sin conexión todavía';}
+    else if(state.loaded){if(!state.notice){dot='ok';lbl='Sincronizado en directo';}}
+    else{if(!state.notice){dot='wait';lbl='Conectando con vuestros datos';}}
   }else if(state.mode==='local'){
-    h=pill('warn','Sin conexión con vuestros datos compartidos. Lo que apuntes solo se guarda en este móvil.');
+    h=pill('warn','Sin conexión con vuestros datos compartidos. Lo que apuntes solo se guarda en este móvil.');dot='warn';lbl='Sin conexión compartida';
   }
   document.getElementById('status').innerHTML=h;
+  var sd=document.getElementById('syncdot');
+  if(sd){sd.className='sync '+dot;sd.setAttribute('aria-label',lbl);}
 }
 function renderDaily(){
   var box=document.getElementById('daily');
