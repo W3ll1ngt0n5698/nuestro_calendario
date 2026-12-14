@@ -18,7 +18,7 @@
 </head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Caveat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Caveat:wght@400;500;600;700&family=Anton&family=Roboto+Slab:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Concepto: una agenda de bolsillo para dos. Cabecera con foto y nombres, mensaje del dia,
    y tres pestañas: calendario con cuentas atras, lista de cosas por hacer y cartas con fecha.
@@ -89,7 +89,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke
 }
 .badge svg.i{width:14px;height:14px}
 .head-t{min-width:0;flex:1}
-.head-t h1{font:400 26px/1.1 var(--font-display);margin:0;overflow-wrap:break-word;word-break:normal;hyphens:auto;text-wrap:balance}
+.head-t h1{font:400 26px/1.1 var(--font-display);margin:0;overflow-wrap:break-word;word-break:normal;hyphens:manual;text-wrap:balance}
 .head-t p{margin:6px 0 0;color:var(--muted);font-size:14px}
 .nav{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0;flex:none;color:var(--ink)}
 .nav svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -382,6 +382,8 @@ html[data-glass="on"] .tabs .ind{box-shadow:0 4px 16px color-mix(in srgb,var(--r
 body,button,input,textarea,select,label,small,strong,em,h1,h2,h3,h4,h5,p,span,b,i{font-family:var(--font-body)}
 .head-t h1,.mhead h2,.sec h3,.panel h3,.sheet h4,.login-box h2,.daily p,.s-n,.cd-n b,.when b,.num{font-family:var(--font-display)}
 html[data-font="manuscrita"] body{font-size-adjust:.46}
+html[data-font="impact"] body{letter-spacing:.02em;font-size-adjust:.55}
+html[data-font="impact"] .sheet h4,html[data-font="impact"] h1,html[data-font="impact"] h3{font-weight:400}
 .sheet{touch-action:pan-y}
 .grab{position:relative}
 .grab::after{content:"";position:absolute;left:-60px;right:-60px;top:-14px;bottom:-14px}
@@ -1069,7 +1071,9 @@ var FUENTES={
   moderna:{n:'Moderna',d:"'Plus Jakarta Sans',system-ui,sans-serif",b:"'Plus Jakarta Sans',system-ui,sans-serif"},
   redonda:{n:'Redonda',d:"'Nunito',system-ui,sans-serif",b:"'Nunito',system-ui,sans-serif"},
   elegante:{n:'Elegante',d:"'Playfair Display',Georgia,serif",b:"'Playfair Display',Georgia,serif"},
-  manuscrita:{n:'Manuscrita',d:"'Caveat','Comic Sans MS',cursive",b:"'Caveat','Comic Sans MS',cursive"}
+  manuscrita:{n:'Manuscrita',d:"'Caveat','Comic Sans MS',cursive",b:"'Caveat','Comic Sans MS',cursive"},
+  impact:{n:'Impact',d:"Impact,'Anton','Haettenschweiler','Arial Narrow Bold',sans-serif",b:"Impact,'Anton','Haettenschweiler','Arial Narrow Bold',sans-serif"},
+  rockwell:{n:'Rockwell',d:"Rockwell,'Rockwell Nova','Roboto Slab',serif",b:"Rockwell,'Rockwell Nova','Roboto Slab',serif"}
 };
 var look={accent:window.DEFAULT_ACCENT||'rosa',font:'clasica',glass:true},memLook=null;
 (function(){
