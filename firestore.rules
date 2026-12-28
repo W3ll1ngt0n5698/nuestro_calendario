@@ -5,7 +5,7 @@ service cloud.firestore {
     // Solo pueden entrar estos dos correos (cambia los dos de abajo por los vuestros)
     function permitido() {
       return request.auth != null
-        && request.auth.token.email in ['samuvperez1910@gmail.com', 'luciagilgom@.com'];
+        && request.auth.token.email in ['samuvperez1910@gmail.com', 'luciagilgom@gmail.com'];
     }
 
     match /events/{id}  { allow read, write: if permitido(); }
@@ -20,6 +20,13 @@ service cloud.firestore {
     match /perfiles/{uid} {
       allow read: if permitido();
       allow write: if permitido() && request.auth.uid == uid;
+    }
+
+    match /adviento/{id} {
+      allow read: if permitido();
+      allow write: if permitido()
+        && id.matches(request.auth.uid + '_[0-9]+_[0-9]+')
+        && (request.method == 'delete' || request.resource.data.autor == request.auth.uid);
     }
   }
 }
