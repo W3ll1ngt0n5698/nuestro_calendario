@@ -431,6 +431,8 @@ html[data-mode="dark"] .tabs .ind{border-color:rgba(255,255,255,.22);background:
 .tabs .ind,html[data-glass="on"] .tabs .ind{width:calc((100% - 10px)/4)}
 .tabs button{font-size:clamp(11.5px,3.55vw,14.5px);padding-left:2px;padding-right:2px;white-space:nowrap}
 .tabs .pip{margin-left:3px}
+html[data-ntabs="3"] .tabbtns{grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-ntabs="3"] .tabs .ind{width:calc((100% - 10px)/3)}
 /* ===== Calendario de adviento ===== */
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
 .seg button{border:0;background:transparent;border-radius:999px;min-height:42px;font-weight:600;color:var(--muted)}
@@ -790,14 +792,17 @@ function renderDaily(){
   var i=((n%MENSAJES.length)+MENSAJES.length)%MENSAJES.length;
   box.innerHTML='<span class="k">Mensaje de hoy</span><p>'+esc(MENSAJES[i])+'</p>';
 }
+var ADVIENTO_ON=false;
+var NTABS=ADVIENTO_ON?4:3;
+document.documentElement.setAttribute('data-ntabs',String(NTABS));
 function renderTabs(){
   var u=unreadCount();
-  var defs=[['cal','Calendario'],['lista','Por hacer'],['cartas','Cartas'],['adviento','Adviento']];
+  var defs=[['cal','Calendario'],['lista','Por hacer'],['cartas','Cartas'],['adviento','Adviento']].slice(0,NTABS);
   document.getElementById('tabbtns').innerHTML=defs.map(function(d){
     return '<button type="button" role="tab" data-action="tab" data-tab="'+d[0]+'" aria-selected="'+(state.tab===d[0])+'">'+d[1]+
       (d[0]==='adviento'&&advNew()?'<span class="pip" aria-label="Puerta nueva"></span>':'')+(d[0]==='cartas'&&u?'<span class="pip" aria-label="'+u+(u>1?' cartas nuevas':' carta nueva')+'"></span>':'')+'</button>';
   }).join('');
-  var ix=['cal','lista','cartas','adviento'].indexOf(state.tab);
+  var ix=TABS.indexOf(state.tab);
   if(!tabDrag&&!pgBusy){document.getElementById('ind').style.setProperty('--p',String(ix));}
   document.getElementById('p-cal').hidden=state.tab!=='cal';
   document.getElementById('p-lista').hidden=state.tab!=='lista';
@@ -1718,7 +1723,7 @@ paintThemeBtn();
 
 
 /* ===== Cambiar de pestaña deslizando ===== */
-var TABS=['cal','lista','cartas','adviento'],tabDrag=null;
+var TABS=['cal','lista','cartas','adviento'].slice(0,NTABS),tabDrag=null;
 function setTab(k){
   if(k===state.tab){renderTabs();return;}
   var dir=TABS.indexOf(k)>TABS.indexOf(state.tab)?1:-1;
@@ -1729,8 +1734,8 @@ function setTab(k){
 (function(){
   var tabs=document.getElementById('tabs'),ind=document.getElementById('ind');
   function pos(ev){
-    var r=tabs.getBoundingClientRect(),w=(r.width-10)/4;
-    return {f:Math.max(0,Math.min(3,(ev.clientX-r.left-5)/w-0.5)),w:w};
+    var r=tabs.getBoundingClientRect(),w=(r.width-10)/NTABS;
+    return {f:Math.max(0,Math.min(NTABS-1,(ev.clientX-r.left-5)/w-0.5)),w:w};
   }
   tabs.addEventListener('pointerdown',function(ev){
     if(ev.button>0){return;}
@@ -1830,7 +1835,7 @@ function pressLens(on){
     if(P.nb){P.nb.hidden=true;clean(P.nb);P.nb=null;}
     P.dir=dir;
     var j=P.idx+dir;
-    if(j<0||j>3){return;}
+    if(j<0||j>=NTABS){return;}
     var nb=pan(TABS[j]);
     nb.hidden=false;nb.style.animation='none';nb.style.position='absolute';nb.style.top='0';nb.style.left='0';nb.style.width='100%';nb.style.transition='none';
     P.nb=nb;
