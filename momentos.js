@@ -253,7 +253,7 @@ function previa(foto){
   };
 }
 function entrada(modo,alElegir){
-  var i=el('input');i.type='file';i.accept='image/*';i.setAttribute('capture',modo);i.hidden=true;i.id='mom-'+modo;
+  var i=el('input');i.type='file';i.accept='image/*';if(modo==='user'){i.setAttribute('capture',modo);}i.hidden=true;i.id='mom-'+modo;
   i.addEventListener('change',function(ev){ev.stopPropagation();var f=i.files&&i.files[0];if(f){cargar(f,function(img){if(img){alElegir(img);}});}i.value='';});
   document.body.appendChild(i);return i;
 }
