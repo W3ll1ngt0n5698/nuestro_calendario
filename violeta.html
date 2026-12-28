@@ -15,6 +15,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="avisos.js"></script>
 <script>window.DEFAULT_ACCENT="violeta";</script>
 </head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1039,6 +1040,88 @@ function saveAdvDoor(){
   state.advDraft=null;state.sheet=null;render();
 }
 
+
+/* ===== Avisos al movil de tu pareja (Web Push) ===== */
+state.perfiles={};state.pushOn=false;state.pushSub=null;state.pushMsg='';state.pushSynced=false;
+function avisosListos(){return !!(window.AVISOS&&window.AVISOS.url&&window.AVISOS.pub);}
+function pushSoportado(){return ('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);}
+function pushEstado(){
+  if(!avisosListos()||state.mode!=='cloud'){return 'oculto';}
+  if(!pushSoportado()){return 'sinsoporte';}
+  if(Notification.permission==='denied'){return 'bloqueado';}
+  return state.pushOn?'on':'off';
+}
+function urlB64ToU8(b){
+  var p='='.repeat((4-b.length%4)%4),s2=(b+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(s2),o=new Uint8Array(r.length),i;
+  for(i=0;i<r.length;i++){o[i]=r.charCodeAt(i);}
+  return o;
+}
+function pushSw(){
+  if(!('serviceWorker' in navigator)){return Promise.reject(new Error('sw'));}
+  if(!state.swP){state.swP=navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready;});}
+  return state.swP;
+}
+function pushRevisar(){
+  if(!avisosListos()||!pushSoportado()){return;}
+  pushSw().then(function(reg){return reg.pushManager.getSubscription();}).then(function(sub){
+    state.pushSub=sub||null;
+    state.pushOn=!!sub&&Notification.permission==='granted';
+    pushSyncDb();
+    if(state.sheet&&state.sheet.mode==='cfg'){renderSheet(true);}
+  }).catch(function(){});
+}
+function pushGuardar(sub){
+  if(!state.db||!state.me){return Promise.resolve();}
+  return state.db.collection('perfiles').doc(state.me).set({push:JSON.parse(JSON.stringify(sub))},{merge:true});
+}
+/* Si el movil tiene aviso pero la base no (o es otro), se guarda una vez. */
+function pushSyncDb(){
+  if(state.pushSynced||!state.pushOn||!state.pushSub||!state.me||!state.perfilesListos){return;}
+  var mio=state.perfiles[state.me]||{},ep=state.pushSub.endpoint;
+  state.pushSynced=true;
+  if(!mio.push||mio.push.endpoint!==ep){pushGuardar(state.pushSub).catch(function(){});}
+}
+function pushActivar(){
+  state.pushMsg='';
+  var pr=Notification.requestPermission();
+  Promise.resolve(pr).then(function(perm){
+    if(perm!=='granted'){state.pushMsg=perm==='denied'?'bloqueado':'';throw new Error('perm');}
+    return pushSw();
+  }).then(function(reg){
+    return reg.pushManager.getSubscription().then(function(s0){
+      return s0||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToU8(window.AVISOS.pub)});
+    });
+  }).then(function(sub){
+    state.pushSub=sub;state.pushOn=true;state.pushSynced=true;
+    return pushGuardar(sub);
+  }).catch(function(e){
+    if(!state.pushMsg&&!(e&&e.message==='perm')){state.pushMsg='error';}
+    state.pushOn=false;
+  }).then(function(){renderSheet(true);});
+}
+function pushDesactivar(){
+  state.pushMsg='';
+  var sub=state.pushSub;
+  Promise.resolve(sub?sub.unsubscribe():true).catch(function(){}).then(function(){
+    state.pushSub=null;state.pushOn=false;
+    if(state.db&&state.me){return state.db.collection('perfiles').doc(state.me).set({push:firebase.firestore.FieldValue.delete()},{merge:true});}
+  }).catch(function(){}).then(function(){renderSheet(true);});
+}
+function avisar(texto){
+  if(!avisosListos()||state.mode!=='cloud'||!state.me||!state.user||typeof state.user.token!=='function'){return;}
+  var quien=((state.perfiles[state.me]||{}).nombre)||'Tu pareja';
+  var dest=Object.keys(state.perfiles).filter(function(id){var pf=state.perfiles[id];return id!==state.me&&pf&&pf.push&&pf.push.endpoint;});
+  if(!dest.length){return;}
+  state.user.token().then(function(tok){
+    dest.forEach(function(id){
+      fetch(String(window.AVISOS.url).replace(/\/+$/,'')+'/avisar',{
+        method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},
+        body:JSON.stringify({sub:state.perfiles[id].push,title:quien,body:texto})
+      }).catch(function(){});
+    });
+  }).catch(function(){});
+}
+
 /* ===== Hoja inferior ===== */
 function evItem(e){
   var T=TYPES[e.type]||TYPES.plan;
@@ -1150,6 +1233,12 @@ function renderSheet(noFocus){
     h+='<label>Color</label><div class="swatches">'+Object.keys(PALETAS).map(swatchHtml).join('')+'</div>';
     h+='<label>Letra</label><div class="fonts">'+Object.keys(FUENTES).map(fontHtml).join('')+'</div>';
     h+='<label>Aspecto</label><div class="swrow"><div><strong>Efecto cristal</strong></div><button type="button" class="switch" role="switch" data-action="glass" aria-pressed="'+look.glass+'" aria-label="Efecto cristal"></button></div>';
+    var pe=pushEstado();
+    if(pe!=='oculto'){
+      h+='<label>Avisos</label><div class="swrow"><div><strong>Avisos de tu pareja</strong></div><button type="button" class="switch" role="switch" data-action="push" aria-pressed="'+(pe==='on')+'" aria-label="Avisos de tu pareja"></button></div>';
+      var pm=pe==='sinsoporte'?'Abre la app desde el icono de la pantalla de inicio para activar los avisos.':(pe==='bloqueado'||state.pushMsg==='bloqueado'?'Los avisos están bloqueados. Actívalos en Ajustes, Notificaciones, Calendario.':(state.pushMsg==='error'?'No se han podido activar los avisos. Inténtalo otra vez.':''));
+      if(pm){h+='<p class="err" role="status">'+esc(pm)+'</p>';}
+    }
     h+='<div class="row"><button class="btn main" data-action="close">Listo</button></div>';
   }else if(s.mode==='todo'){
     var td=state.todos.filter(function(x){return x.id===s.id;})[0];
@@ -1319,6 +1408,7 @@ function saveCarta(){
     list.push(o);
     if(JSON.stringify(list).length>200000){var e2=document.getElementById('ferr');if(e2){e2.textContent='Hay demasiado texto en tus cartas. Acorta alguna.';}return;}
     setLocalLetters(list);writeLetters(list);
+    if(!prev){avisar('Ha escrito una carta para ti');}
     state.sheet=null;render();
   }
   if(pin){hashPin(pin,id).then(finish);}
@@ -1387,7 +1477,9 @@ function saveEvent(){
   var obj={id:s.editId||uid(),title:title,date:date,time:document.getElementById('f-time').value,
     type:s.type,note:document.getElementById('f-note').value.trim(),
     yearly:document.getElementById('f-yearly').checked,countdown:document.getElementById('f-cd').checked};
+  var esNuevo=!s.editId;
   putEvent(obj);
+  if(esNuevo){avisar('Ha añadido un evento: '+title+' ('+fmtShort(date)+')');}
   var p=parse(date);state.view={y:p.y,m:p.m};
   state.sheet={mode:'day',date:date};render();
 }
@@ -1467,6 +1559,7 @@ document.addEventListener('click',function(ev){
   else if(a==='cfg'){state.sheet={mode:'cfg'};render();}
   else if(a==='accent'){look.accent=t.dataset.k;saveLook();applyLook();document.querySelectorAll('#sheet [data-action=accent]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.k===look.accent));});}
   else if(a==='font'){look.font=t.dataset.k;saveLook();applyLook();document.querySelectorAll('#sheet [data-action=font]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.k===look.font));});}
+  else if(a==='push'){if(pushEstado()==='on'){pushDesactivar();}else if(pushEstado()==='off'){pushActivar();}}
   else if(a==='glass'){look.glass=!look.glass;saveLook();applyLook();t.setAttribute('aria-pressed',String(look.glass));}
   else if(a==='adv-view'){state.advView=t.dataset.v;renderAdviento();}
   else if(a==='adv-door'){
@@ -1517,6 +1610,7 @@ document.addEventListener('click',function(ev){
       var o={};for(var k in cur){o[k]=cur[k];}
       o.done=nd;o.doneOn=nd?ymdOf(todayDate()):'';
       putTodo(o);
+      if(nd){avisar('Ha completado un plan: '+cur.text);}
       if(state.mode!=='cloud'){renderTodos();}
     }
   }
@@ -1548,6 +1642,7 @@ document.addEventListener('submit',function(ev){
   var txt=inp.value.trim();
   if(!txt){inp.focus();return;}
   putTodo({id:uid(),text:txt,done:false,doneOn:''});
+  avisar('Ha añadido un plan: '+txt);
   inp.value='';renderTodos();
   var ni=document.getElementById('todo-in');if(ni){ni.focus();}
 });
@@ -1810,7 +1905,7 @@ function startCloud(db,user){
   state.mode='cloud';state.db=db;state.user=user||null;
   var got={ev:false,td:false,me:false,ca:false};
   if(user&&typeof user.id==='function'){
-    user.id().then(function(id){state.me=id||null;state.meKnown=true;resolveAuthors();refresh();})
+    user.id().then(function(id){state.me=id||null;state.meKnown=true;pushSyncDb();resolveAuthors();refresh();})
       .catch(function(){state.meKnown=true;refresh();});
   }else{state.meKnown=true;}
   var timer=setTimeout(function(){state.slow=true;renderStatus();},10000);
@@ -1842,6 +1937,12 @@ function startCloud(db,user){
     state.names=names;state.since=since;state.photo=photo;
     ready(snap,'me');refresh();
   },fail);
+  db.collection('perfiles').onSnapshot(function(snap){
+    var m={};snap.docs.forEach(function(d){m[d.id]=d.data()||{};});
+    state.perfiles=m;state.perfilesListos=true;pushSyncDb();
+    if(state.sheet&&state.sheet.mode==='cfg'){renderSheet(true);}
+  },function(){});
+  pushRevisar();
   db.collection('adviento').onSnapshot(function(snap){
     state.adv=snap.docs.map(function(d){var o=d.data()||{};o.id=d.id;return o;});
     resolveAuthors();refresh();
@@ -1870,6 +1971,7 @@ function authMsg(e){
 function makeUser(db,auth){
   return {
     id:function(){return Promise.resolve(auth.currentUser?auth.currentUser.uid:null);},
+    token:function(){return auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('sin sesion'));},
     profiles:function(ids){
       return Promise.all(ids.map(function(id){return db.collection('perfiles').doc(id).get().then(function(d){return d.exists?{name:(d.data()||{}).nombre||''}:null;}).catch(function(){return null;});}))
         .then(function(arr){var r={};ids.forEach(function(id,n){if(arr[n]){r[id]=arr[n];}});return r;});
