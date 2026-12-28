@@ -28,5 +28,13 @@ service cloud.firestore {
         && id.matches(request.auth.uid + '_[0-9]+_[0-9]+')
         && (request.method == 'delete' || request.resource.data.autor == request.auth.uid);
     }
+
+    match /momentos/{id} {
+      allow read: if permitido();
+      allow create, update: if permitido() && request.resource.data.autor == request.auth.uid;
+      allow delete: if permitido()
+        && (resource.data.autor == request.auth.uid
+            || resource.data.creada < request.time.toMillis() - 10800000);
+    }
   }
 }

@@ -16,6 +16,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="avisos.js"></script>
+<script src="momentos.js"></script>
 <script>window.DEFAULT_ACCENT="indigo";</script>
 </head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1910,7 +1911,7 @@ function startCloud(db,user){
   state.mode='cloud';state.db=db;state.user=user||null;
   var got={ev:false,td:false,me:false,ca:false};
   if(user&&typeof user.id==='function'){
-    user.id().then(function(id){state.me=id||null;state.meKnown=true;pushSyncDb();resolveAuthors();refresh();})
+    user.id().then(function(id){state.me=id||null;state.meKnown=true;if(window.Momentos){window.Momentos.repintar();}pushSyncDb();resolveAuthors();refresh();})
       .catch(function(){state.meKnown=true;refresh();});
   }else{state.meKnown=true;}
   var timer=setTimeout(function(){state.slow=true;renderStatus();},10000);
@@ -1948,6 +1949,7 @@ function startCloud(db,user){
     if(state.sheet&&state.sheet.mode==='cfg'){renderSheet(true);}
   },function(){});
   pushRevisar();
+  if(window.Momentos){window.Momentos.start({db:db,me:function(){return state.me;},name:function(id){return (state.perfiles[id]||{}).nombre||state.authorNames[id]||'';},avisar:avisar});}
   db.collection('adviento').onSnapshot(function(snap){
     state.adv=snap.docs.map(function(d){var o=d.data()||{};o.id=d.id;return o;});
     resolveAuthors();refresh();
