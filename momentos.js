@@ -1,7 +1,7 @@
 /* Momentos: fotos que duran 3 horas y se ven como historias. */
 (function(){
 var DURA=3*60*60*1000, PASO=5000, VISTOS_KEY='nuestro-calendario-momentos-vistos';
-var app=null, estrenada=false, lista=[], bar=null, ver=null, nuevo=null, inpFoto=null, inpSelfie=null, borrando={};
+var app=null, estrenada=false, lista=[], bar=null, ver=null, nuevo=null, inpFoto=null, inpGal=null, hoja=null, inpSelfie=null, borrando={};
 
 function el(tag,cls,html){var e=document.createElement(tag);if(cls){e.className=cls;}if(html!==undefined){e.innerHTML=html;}return e;}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -29,6 +29,10 @@ var CSS=''+
 '.mom-mas{position:absolute;right:2px;top:44px;width:26px;height:26px;border-radius:50%;border:2px solid var(--surface);background:var(--rose);color:#fff;font:700 18px/22px sans-serif;text-align:center}'+
 '.mom-n{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
 '.mom-ov{position:fixed;inset:0;z-index:200;background:#000;color:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 14px);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}'+
+'.mom-velo{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}'+
+'.mom-hoja{width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;background:#141414;border-radius:24px 24px 0 0;padding:16px 14px calc(env(safe-area-inset-bottom) + 16px)}'+
+'.mom-hoja button{border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:700;font-family:inherit;color:#fff;background:rgba(255,255,255,.14)}.mom-hoja .ok{background:var(--rose)}.mom-hoja button:active{transform:scale(.96)}'+
+'.mom-tag{align-self:center;flex:none;margin-top:10px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:12px;font-weight:600}.mom-tag[hidden]{display:none}'+
 '.mom-seg{display:flex;gap:4px}.mom-seg i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}.mom-seg b{display:block;height:100%;width:0;background:#fff}'+
 '.mom-top{display:flex;align-items:center;gap:10px;padding:10px 0}.mom-top div{flex:1;font-size:14px}.mom-top small{display:block;opacity:.7;font-size:12px}'+
 '.mom-x{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;min-width:40px;height:40px;padding:0 14px;font:600 15px inherit}'+
@@ -119,7 +123,7 @@ function pintar(){
   var m=mios(),s=suyos();
   var yo=burbuja('Tú',m,false,'📷');yo.setAttribute('data-mom','yo');
   var mas=el('span','mom-mas','+');mas.setAttribute('data-mom','mas');yo.appendChild(mas);
-  yo.onclick=function(ev){if(!m.length||ev.target===mas){inpFoto.click();}else{abrir(m,true);}};
+  yo.onclick=function(ev){if(!m.length||ev.target===mas){elegir();}else{abrir(m,true);}};
   var pid=s.length?s[s.length-1].autor:null;
   var el2=burbuja(pid?nombre(pid):'Tu pareja',s,s.some(function(x){return !vistos[x.id];}),'♡');el2.setAttribute('data-mom','pareja');
   el2.onclick=function(){
@@ -129,6 +133,27 @@ function pintar(){
   };
   bar.appendChild(yo);bar.appendChild(el2);
   if(!estrenada){estrenada=true;[yo,el2].forEach(function(b,k){anim(b,[{transform:'scale(.4)',opacity:0},{transform:'none',opacity:1}],{duration:480,delay:120+k*90,easing:MUELLE,fill:'backwards'});});}
+}
+
+/* ---------- Elegir de donde sale la foto ---------- */
+function cerrarHoja(){
+  if(!hoja){return;}
+  var h=hoja;hoja=null;h.style.pointerEvents='none';
+  var a=anim(h,[{opacity:1},{opacity:0}],{duration:200,fill:'forwards'});
+  anim(h.firstChild,[{transform:'none'},{transform:'translateY(100%)'}],{duration:200,easing:SUAVE,fill:'forwards'});
+  if(a){a.onfinish=function(){h.remove();};setTimeout(function(){h.remove();},350);}else{h.remove();}
+}
+function elegir(){
+  cerrarHoja();
+  var h=el('div','mom-velo'),c=el('div','mom-hoja');
+  var cam=el('button','ok','📷 Hacer foto'),gal=el('button','','🖼️ Elegir de la galería'),no=el('button','','Cancelar');
+  cam.type=gal.type=no.type='button';
+  c.appendChild(cam);c.appendChild(gal);c.appendChild(no);h.appendChild(c);document.body.appendChild(h);hoja=h;
+  anim(h,[{opacity:0},{opacity:1}],{duration:220});
+  anim(c,[{transform:'translateY(100%)'},{transform:'none'}],{duration:420,easing:MUELLE});
+  cam.onclick=function(){inpFoto.click();cerrarHoja();};
+  gal.onclick=function(){inpGal.click();cerrarHoja();};
+  no.onclick=cerrarHoja;h.onclick=function(ev){if(ev.target===h){cerrarHoja();}};
 }
 
 /* ---------- Visor tipo historias ---------- */
@@ -147,14 +172,14 @@ function abrir(fotos,propias,desde){
   del.type=x.type='button';x.setAttribute('aria-label','Cerrar');
   top.appendChild(info);if(propias){top.appendChild(del);}top.appendChild(x);
   var caja=el('div','mom-img'),img=el('img');img.alt='Momento';caja.appendChild(img);
-  var txt=el('div','mom-txt');
-  ov.appendChild(el('div','mom-asa'));ov.appendChild(seg);ov.appendChild(top);ov.appendChild(caja);ov.appendChild(txt);
+  var txt=el('div','mom-txt'),tag=el('span','mom-tag','🖼️ De la galería');
+  ov.appendChild(el('div','mom-asa'));ov.appendChild(seg);ov.appendChild(top);ov.appendChild(caja);ov.appendChild(tag);ov.appendChild(txt);
   document.body.appendChild(ov);document.body.style.overflow='hidden';
   ver={ov:ov,i:desde||0,t:0,ult:null,pausa:false,raf:0,origen:'[data-mom='+(propias?'yo':'pareja')+'] .mom-r'};
   var seguro=false;
   function mostrar(d){
     var f=fotos[ver.i];if(!f||f.creada<=Date.now()-DURA){cerrar();return;}
-    ver.t=0;img.src=f.foto;txt.textContent=f.texto||'';
+    ver.t=0;img.src=f.foto;tag.hidden=!f.galeria;txt.textContent=f.texto||'';
     info.innerHTML=esc(propias?'Tú':nombre(f.autor))+'<small>'+hace(f.creada)+' · '+quedan(f.creada)+'</small>';
     seg.querySelectorAll('b').forEach(function(b,k){b.style.width=k<ver.i?'100%':'0';});
     seguro=false;del.textContent='Borrar';marcar(f.id);
@@ -226,7 +251,7 @@ function descartar(animado,arrastrada,destino){
   var ov=nuevo.ov;nuevo=null;document.body.style.overflow='';
   if(animado){salir(ov,destino||null,arrastrada===true);}else{ov.remove();}
 }
-function previa(foto){
+function previa(foto,galeria){
   descartar();
   var ov=el('div','mom-ov');ov.appendChild(el('div','mom-asa'));
   var caja=el('div','mom-img'),img=el('img');img.alt='Vista previa';caja.appendChild(img);
@@ -234,7 +259,7 @@ function previa(foto){
   var err=el('div','mom-txt','Se borrará en 3 horas');
   var acc=el('div','mom-acc'),no=el('button','','Cancelar'),sf=el('button','','Añadir selfie'),ok=el('button','ok','Publicar');
   no.type=sf.type=ok.type='button';acc.appendChild(no);acc.appendChild(sf);acc.appendChild(ok);
-  ov.appendChild(caja);ov.appendChild(err);ov.appendChild(inp);ov.appendChild(acc);
+  ov.appendChild(caja);if(galeria){ov.appendChild(el('span','mom-tag','🖼️ De la galería'));}ov.appendChild(err);ov.appendChild(inp);ov.appendChild(acc);
   document.body.appendChild(ov);document.body.style.overflow='hidden';
   nuevo={ov:ov,foto:foto,selfie:null,pintar:function(){img.src=componer();if(nuevo.selfie){sf.textContent='Otro selfie';anim(img,[{transform:'scale(.93)'},{transform:'none'}],{duration:420,easing:MUELLE});}}};
   nuevo.pintar();
@@ -246,14 +271,14 @@ function previa(foto){
     var me=app.me();if(!me){return;}
     ok.disabled=true;ok.textContent='Subiendo...';
     var ahora=Date.now();
-    app.db.collection('momentos').doc(me+'_'+ahora).set({autor:me,creada:ahora,foto:componer(),texto:inp.value.trim().slice(0,80)}).then(function(){
+    app.db.collection('momentos').doc(me+'_'+ahora).set({autor:me,creada:ahora,foto:componer(),texto:inp.value.trim().slice(0,80),galeria:!!galeria}).then(function(){
       app.avisar('Ha subido un momento 📸 Tienes 3 horas para verlo');descartar(true,false,'[data-mom=yo] .mom-r');
       setTimeout(function(){anim(document.querySelector('[data-mom=yo] .mom-r'),[{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:480,easing:MUELLE});},280);
     }).catch(function(){ok.disabled=false;ok.textContent='Publicar';err.textContent='No se ha podido subir. Inténtalo otra vez.';});
   };
 }
-function entrada(modo,alElegir){
-  var i=el('input');i.type='file';i.accept='image/*';if(modo==='user'){i.setAttribute('capture',modo);}i.hidden=true;i.id='mom-'+modo;
+function entrada(modo,id,alElegir){
+  var i=el('input');i.type='file';i.accept='image/*';if(modo){i.setAttribute('capture',modo);}i.hidden=true;i.id=id;
   i.addEventListener('change',function(ev){ev.stopPropagation();var f=i.files&&i.files[0];if(f){cargar(f,function(img){if(img){alElegir(img);}});}i.value='';});
   document.body.appendChild(i);return i;
 }
@@ -265,8 +290,9 @@ window.Momentos={start:function(a){
   var antes=document.getElementById('daily');
   bar=el('section','mom');bar.id='momentos';bar.setAttribute('aria-label','Momentos');bar.hidden=true;
   antes.parentNode.insertBefore(bar,antes);
-  inpFoto=entrada('environment',previa);
-  inpSelfie=entrada('user',function(img){if(nuevo){nuevo.selfie=img;nuevo.pintar();}});
+  inpFoto=entrada('environment','mom-camara',function(img){previa(img,false);});
+  inpGal=entrada('','mom-galeria',function(img){previa(img,true);});
+  inpSelfie=entrada('user','mom-selfie',function(img){if(nuevo){nuevo.selfie=img;nuevo.pintar();}});
   app.db.collection('momentos').onSnapshot(function(snap){
     lista=snap.docs.map(function(d){var o=d.data()||{};o.id=d.id;return o;});
     limpiar();pintar();
