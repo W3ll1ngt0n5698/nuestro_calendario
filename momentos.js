@@ -32,9 +32,9 @@ var CSS=''+
 '.mom-velo{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}'+
 '.mom-hoja{width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;background:#141414;border-radius:24px 24px 0 0;padding:16px 14px calc(env(safe-area-inset-bottom) + 16px)}'+
 '.mom-hoja button{border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:700;font-family:inherit;color:#fff;background:rgba(255,255,255,.14)}.mom-hoja .ok{background:var(--rose)}.mom-hoja button:active{transform:scale(.96)}'+
-'.mom-tag{align-self:center;flex:none;margin-top:10px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:12px;font-weight:600}.mom-tag[hidden]{display:none}'+
+'.mom-tag{align-self:center;flex:none;margin-top:10px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:13px;font-weight:600}.mom-tag[hidden]{display:none}'+
 '.mom-seg{display:flex;gap:4px}.mom-seg i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}.mom-seg b{display:block;height:100%;width:0;background:#fff}'+
-'.mom-top{display:flex;align-items:center;gap:10px;padding:10px 0}.mom-top div{flex:1;font-size:14px}.mom-top small{display:block;opacity:.7;font-size:12px}'+
+'.mom-top{display:flex;align-items:center;gap:10px;padding:10px 0}.mom-top div{flex:1;font-size:13px}.mom-top small{display:block;opacity:.7;font-size:13px}'+
 '.mom-x{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;min-width:40px;height:40px;padding:0 14px;font:600 15px inherit}'+
 '.mom-img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.mom-img img{-webkit-user-drag:none;max-width:100%;max-height:100%;border-radius:16px;pointer-events:none}'+
 '.mom-txt{text-align:center;padding:12px 8px 0;font-size:16px;min-height:20px;overflow-wrap:anywhere}'+
@@ -112,7 +112,7 @@ function burbuja(etq,fotos,nuevoAnillo,icono){
   var ult=fotos[fotos.length-1];
   var b=el('button','mom-b');b.type='button';
   var r=el('span','mom-r'+(nuevoAnillo?' new':''));var s=el('span');
-  if(ult){s.style.backgroundImage='url('+ult.foto+')';}else{s.textContent=icono;}
+  if(ult){s.style.backgroundImage='url('+ult.foto+')';}else{s.innerHTML=icono;}
   r.appendChild(s);b.appendChild(r);b.appendChild(el('span','mom-n',esc(etq)));
   return b;
 }
@@ -121,13 +121,13 @@ function pintar(){
   if(!app.me()){bar.hidden=true;return;}
   bar.hidden=false;bar.innerHTML='';
   var m=mios(),s=suyos();
-  var yo=burbuja('Tú',m,false,'📷');yo.setAttribute('data-mom','yo');
+  var yo=burbuja('Tú',m,false,'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.500 6h1.300l1.400-2h5.600l1.400 2h1.300A2.500 2.500 0 0 1 20 8.500v8a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 16.500z"/><circle cx="12" cy="12.300" r="3.300"/></svg>');yo.setAttribute('aria-label',m.length?'Ver tu momento':'Subir un momento');yo.setAttribute('data-mom','yo');
   var mas=el('span','mom-mas','+');mas.setAttribute('data-mom','mas');yo.appendChild(mas);
   yo.onclick=function(ev){if(!m.length||ev.target===mas){elegir();}else{abrir(m,true);}};
   var pid=s.length?s[s.length-1].autor:null;
-  var el2=burbuja(pid?nombre(pid):'Tu pareja',s,s.some(function(x){return !vistos[x.id];}),'♡');el2.setAttribute('data-mom','pareja');
+  var el2=burbuja(pid?nombre(pid):'Tu pareja',s,s.some(function(x){return !vistos[x.id];}),'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l-1.200-1.100C6.200 14.800 3.500 12.300 3.500 9.200A4.200 4.200 0 0 1 7.700 5c1.500 0 3 .800 4.300 2.300C13.300 5.800 14.800 5 16.300 5a4.200 4.200 0 0 1 4.200 4.200c0 3.100-2.700 5.600-7.300 9.700z"/></svg>');el2.setAttribute('data-mom','pareja');el2.setAttribute('aria-label',s.length?'Ver el momento de tu pareja':'Tu pareja no tiene fotos ahora');
   el2.onclick=function(){
-    if(!s.length){el2.querySelector('.mom-n').textContent='Sin fotos';setTimeout(pintar,1500);return;}
+    if(!s.length){app.decir('Sin fotos por ahora');return;}
     var i=0;while(i<s.length-1&&vistos[s[i].id]){i++;}
     abrir(s,false,vistos[s[i].id]?0:i);
   };
@@ -287,9 +287,8 @@ window.Momentos={start:function(a){
   if(app){return;}
   app=a;
   document.head.appendChild(el('style','',CSS));
-  var antes=document.getElementById('daily');
   bar=el('section','mom');bar.id='momentos';bar.setAttribute('aria-label','Momentos');bar.hidden=true;
-  antes.parentNode.insertBefore(bar,antes);
+  document.getElementById('momhead').appendChild(bar);
   inpFoto=entrada('environment','mom-camara',function(img){previa(img,false);});
   inpGal=entrada('','mom-galeria',function(img){previa(img,true);});
   inpSelfie=entrada('user','mom-selfie',function(img){if(nuevo){nuevo.selfie=img;nuevo.pintar();}});
