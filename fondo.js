@@ -23,7 +23,7 @@ function pinta(m){foto.style.width=m.w+'px';foto.style.height=m.h+'px';foto.styl
 /* Oscurece solo lo necesario para que el texto blanco se lea sobre esta foto */
 function alfa(v){return lim((v-96)/(v-16),.24,.74);}
 function luz(m){
-  var b=pantalla(),W=36,H=Math.round(36*b.h/b.w),k=W/b.w,a1=.45,a2=.45;
+  var b=pantalla(),W=36,H=Math.round(36*b.h/b.w),k=W/b.w,a1=.45,a2=.45,k1=.6,k2=.5;
   try{
     var c=document.createElement('canvas');c.width=W;c.height=H;
     var g=c.getContext('2d');g.drawImage(foto,m.l*k,m.t*k,m.w*k,m.h*k);
@@ -34,8 +34,24 @@ function luz(m){
     }
     var p=function(l){l.sort(function(x,y){return x-y;});return l[Math.floor(l.length*.9)]||0;};
     a1=alfa(p(arriba));a2=alfa(p(todo));
+    k1=lim(104/p(todo),.36,.92);var o=todo[Math.floor(todo.length*.1)]||0;k2=lim((150-o)/(255-o),.3,.56);
+    reflejo(m,k1);
   }catch(e){}
+  raiz.style.setProperty('--vid-k',k1.toFixed(3));raiz.style.setProperty('--vid-a',k2.toFixed(3));
   raiz.style.setProperty('--velo-a',a1.toFixed(3));raiz.style.setProperty('--velo-b',a2.toFixed(3));
+}
+/* Copia pequeña de lo que se ve, para los bordes de vidrio */
+var urlRef='',tRef=0;
+function reflejo(m,k){
+  clearTimeout(tRef);if(E){return;}
+  tRef=setTimeout(function(){
+    try{
+      var b=pantalla(),z=1.5,c=document.createElement('canvas');c.width=Math.round(b.w*z);c.height=Math.round(b.h*z);
+      var g=c.getContext('2d');g.drawImage(foto,m.l*z,m.t*z,m.w*z,m.h*z);
+      g.fillStyle='rgba(12,6,22,'+lim(1-k*1.3,0,.6).toFixed(3)+')';g.fillRect(0,0,c.width,c.height);
+      c.toBlob(function(f){if(!f){return;}var v=urlRef;urlRef=URL.createObjectURL(f);window.Vidrio.foto(urlRef);if(v){setTimeout(function(){URL.revokeObjectURL(v);},4000);}},'image/jpeg',.86);
+    }catch(e){}
+  },60);
 }
 function coloca(){if(!F||E){return;}var m=encaja(F);pinta(m);luz(m);}
 

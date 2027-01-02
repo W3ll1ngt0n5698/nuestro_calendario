@@ -16,7 +16,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="avisos.js"></script>
-<script src="momentos.js?v=16"></script>
+<script src="momentos.js?v=17"></script>
 </head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -522,9 +522,11 @@ html[data-glass="on"] .door.locked,html[data-glass="on"] .door.empty,html[data-g
 @keyframes selpop{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:none}}
 @media (prefers-reduced-motion: reduce){.sheet.out,.scrim.out{animation:none!important}}
 </style>
-<link rel="stylesheet" href="diseno.css?v=16">
+<link rel="stylesheet" href="diseno.css?v=17">
+<link rel="stylesheet" href="vidrio.css?v=17">
 <div id="fondo" aria-hidden="true"><img id="fondoimg" alt=""><i class="velo-a"></i><i class="velo-b"></i></div>
-<script src="fondo.js?v=16"></script>
+<script src="vidrio.js?v=17"></script>
+<script src="fondo.js?v=17"></script>
 
 <div class="login" id="login" hidden><div class="login-box"><img src="icons/icon-180.png" alt=""><h2>Nuestro calendario</h2><p>Entra con tu correo y tu contraseña.</p><form id="lform"><label for="lemail">Correo</label><input type="text" id="lemail" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off"><label for="lpass">Contraseña</label><input type="password" id="lpass" autocomplete="current-password"><button class="btn main" type="submit">Entrar</button></form><p class="err" id="lerr" role="alert"></p></div></div>
 
@@ -580,7 +582,7 @@ html[data-glass="on"] .door.locked,html[data-glass="on"] .door.empty,html[data-g
 
 <button class="topbar" id="topbar" type="button" data-action="arriba" aria-label="Volver arriba" tabindex="-1"><span class="tb-t" id="tbt"></span></button>
 <div class="dock">
-  <div class="tabs" role="tablist" id="tabs" aria-label="Secciones"><i class="ind" id="ind"></i><div class="tabbtns" id="tabbtns"></div></div>
+  <div class="tabs" role="tablist" id="tabs" aria-label="Secciones"><span class="barra-v" id="barrav" aria-hidden="true"></span><i class="ind" id="ind" aria-hidden="true"></i><div class="tabbtns" id="tabbtns"></div><div class="canto-l" id="cantol" aria-hidden="true"><div></div></div><div class="tinte" id="tinte" aria-hidden="true"><div></div></div></div>
   <button class="fab" id="fab" data-action="new" aria-label="Apuntar algo nuevo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
 <button class="scrim" id="scrim" data-action="close" aria-label="Cerrar" hidden></button>
@@ -825,7 +827,10 @@ function renderTabs(){
       (d[0]==='adviento'&&advNew()?'<span class="pip" aria-label="Puerta nueva"></span>':'')+(d[0]==='cartas'&&u?'<span class="pip" aria-label="'+u+(u>1?' cartas nuevas':' carta nueva')+'"></span>':'')+'</button>';
   }).join('');
   var ix=TABS.indexOf(state.tab);
-  if(!tabDrag&&!PG.on&&!PG.sp){document.getElementById('ind').style.setProperty('--p',String(ix));}
+  /* lo mismo, en color: solo se ve lo que cae dentro de la lente */
+  var rot=defs.map(function(d){return '<span class="rot">'+ICONOS[d[0]]+'<span>'+d[1]+'</span>'+(d[0]==='cartas'&&u?'<span class="pip"></span>':'')+'</span>';}).join('');
+  ['tinte','cantol'].forEach(function(k){document.getElementById(k).firstElementChild.innerHTML=rot;});
+  if(!PG.on&&!PG.sp&&!LENTE.D){LENTE.a(ix);}
   document.getElementById('p-cal').hidden=state.tab!=='cal'&&PG.nb!=='cal';
   document.getElementById('p-lista').hidden=state.tab!=='lista'&&PG.nb!=='lista';
   document.getElementById('p-cartas').hidden=state.tab!=='cartas'&&PG.nb!=='cartas';
@@ -871,6 +876,10 @@ function renderCountdown(){
   else{pon('Sin planes a la vista','','','Apuntad vuestro próximo plan','Toca aquí para empezar la cuenta atrás');}
 }
 /* La semana en curso y lo que hay el dia elegido */
+function gotas(){
+  window.Vidrio.gota('semana',document.getElementById('semana'),'s');
+  window.Vidrio.gota('mes',document.getElementById('grid'),state.view.y+'-'+state.view.m);
+}
 function renderWeek(){
   var t=todayDate(),l=new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7),h='',i,d,f,evs,sel=ymdOf(t),s0=ymdOf(t);
   for(i=0;i<7;i++){if(ymdOf(new Date(l.getFullYear(),l.getMonth(),l.getDate()+i))===state.sel){sel=state.sel;}}
@@ -878,7 +887,7 @@ function renderWeek(){
     d=new Date(l.getFullYear(),l.getMonth(),l.getDate()+i);f=ymdOf(d);evs=eventsOn(d.getFullYear(),d.getMonth(),d.getDate());
     h+='<button type="button" class="day'+(f===s0?' today':'')+'" data-action="sel" data-date="'+f+'" aria-pressed="'+(f===sel)+'" aria-label="'+wdName(d)+' '+d.getDate()+(evs.length?', '+evs.length+(evs.length>1?' cosas apuntadas':' cosa apuntada'):'')+'"><span class="w">'+'LMXJVSD'.charAt(i)+'</span><span class="n">'+d.getDate()+'</span><span class="dots">'+(evs.length?'<span class="dot '+(TYPES[evs[0].type]||TYPES.plan).cls+'"></span>':'')+'</span></button>';
   }
-  document.getElementById('semana').innerHTML=h;
+  document.getElementById('semana').innerHTML=h;window.Vidrio.gota('semana',document.getElementById('semana'),'s');
   var p=parse(sel);d=dateOf(sel);evs=eventsOn(p.y,p.m,p.d);
   document.getElementById('linea').innerHTML=evs.length?
     '<button type="button" class="linea '+(TYPES[evs[0].type]||TYPES.plan).cls+'" data-action="day" data-date="'+sel+'"><strong>'+esc(evs[0].title)+'</strong><span>'+(evs[0].time?esc(evs[0].time):'Todo el día')+(evs.length>1?' y '+(evs.length-1)+' más':'')+'</span></button>':
@@ -909,7 +918,7 @@ function mesPon(x){
 }
 function mesSuelta(v){
   if(MP.sp){MP.sp.stop();}
-  MP.sp=muelle({x:MP.x,to:0,v:v||0,r:.36,set:mesPon,done:function(){MP.sp=null;}});
+  MP.sp=muelle({x:MP.x,to:0,v:v||0,z:.82,r:.38,set:mesPon,done:function(){MP.sp=null;}});
 }
 /* Pasa de mes: el nuevo ya es el actual y el muelle lo trae a su sitio */
 function mesIr(k,v){
@@ -926,7 +935,7 @@ function renderMonth(cambia){
   document.getElementById('mtitle').innerHTML=MONTHS[v.m]+' <span>'+v.y+'</span>';
   document.getElementById('hoyb').hidden=state.sel===ymdOf(t)&&v.y===t.getFullYear()&&v.m===t.getMonth();
   document.getElementById('grid').innerHTML=[-1,0,1].map(function(k){return pagMes(mesMas(v,k),k);}).join('');
-  mesPon(MP.x);renderAgenda(cambia===true);renderWeek();
+  mesPon(MP.x);window.Vidrio.gota('mes',document.getElementById('grid'),v.y+'-'+v.m);renderAgenda(cambia===true);renderWeek();
 }
 function renderAgenda(cambia){
   var box=document.getElementById('agenda'),h,evs,v=state.view;
@@ -1001,7 +1010,8 @@ function renderTodos(){
 
   }
   if(state.todos.some(function(t){return t.example;})){h+=exBox('todos','Las cosas con la etiqueta «Ejemplo» están para que veas cómo queda. Bórralas cuando quieras.');}
-  box.innerHTML=h;
+  var antes=window.Vidrio.mide(box,'.todo');
+  box.innerHTML=h;window.Vidrio.recoloca(box,'.todo',antes);
   var ni=document.getElementById('todo-in');if(ni){ni.value=cur;}
   if(state.popId){setTimeout(function(){state.popId=null;},600);}
   var bi=document.getElementById('bar-i');if(bi&&total){bi.style.width=Math.round(done*100/total)+'%';}
@@ -1286,19 +1296,22 @@ function fontHtml(k){
 }
 function NOMOTION(){try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
 /* La hoja: SH.y es su posicion real. Abrir, cerrar y arrastrar usan el mismo muelle. */
-var SH={y:0,h:1,sp:null,closing:false};
+var SH={y:0,h:1,sp:null,closing:false},DEDO={x:innerWidth/2};
+document.addEventListener('pointerdown',function(ev){DEDO.x=ev.clientX;},{capture:true,passive:true});
 function shPon(y){
-  SH.y=y=Math.max(0,y);
-  document.getElementById('sheet').style.transform=y?'translate3d(0,'+y+'px,0)':'';
-  document.getElementById('scrim').style.opacity=y?String(Math.max(0,1-y/SH.h)):'';
+  SH.y=y=Math.max(-40,y);
+  var k=Math.max(0,Math.min(1,y/SH.h));
+  document.getElementById('sheet').style.transform=y?'translate3d(0,'+y+'px,0) scale('+(1-k*.08)+')':'';
+  document.getElementById('scrim').style.opacity=y>0?String(1-k):'';
+  root.style.setProperty('--hondo',String(1+(1-k)*.05)); /* la foto se aleja al abrir una hoja */
 }
 function shVe(to,v,done){
   if(SH.sp){SH.sp.stop();}
-  SH.sp=muelle({x:SH.y,to:to,v:v||0,r:to?.3:.38,set:shPon,done:function(){SH.sp=null;if(done){done();}}});
+  SH.sp=muelle({x:SH.y,to:to,v:v||0,z:to?1:.8,r:to?.32:.42,set:shPon,done:function(){SH.sp=null;if(done){done();}}});
 }
 function hideSheetNow(sh,sc){
   if(SH.sp){SH.sp.stop();SH.sp=null;}
-  SH.closing=false;shPon(0);sh.hidden=true;sc.hidden=true;document.documentElement.style.overflow='';
+  SH.closing=false;shPon(0);root.style.removeProperty('--hondo');sh.hidden=true;sc.hidden=true;document.documentElement.style.overflow='';
 }
 function renderSheet(noFocus){
   var sh=document.getElementById('sheet'),sc=document.getElementById('scrim');
@@ -1425,8 +1438,11 @@ function renderSheet(noFocus){
   document.documentElement.style.overflow='hidden';
   if(wasShut){
     SH.closing=false;SH.h=sh.offsetHeight+40;sh.scrollTop=0;
+    sh.style.transformOrigin=(DEDO.x/innerWidth*100).toFixed(0)+'% 0%'; /* nace del lado que has tocado */
     shPon(estaba?SH.y:SH.h);shVe(0,0);
+    if(!estaba){window.Vidrio.entra(sh.querySelectorAll(':scope>*:not(.grab)'),{y:22},.74);}
   }
+  window.Vidrio.selectores(sh);
   if(!noFocus){var tt=document.getElementById('sh-title');if(tt){tt.focus({preventScroll:true});}}
 }
 
@@ -1434,7 +1450,7 @@ function renderData(){
   renderHead();renderStatus();renderDaily();renderTabs();
   renderTop();renderMonth();renderCountdown();renderUpcoming();renderExamples();
   renderTodos();renderLetters();renderAdviento();
-  animateEnter();
+  animateEnter();window.Vidrio.ponCantos();
 }
 var SEENK={};
 function animateEnter(){
@@ -1634,6 +1650,7 @@ document.addEventListener('click',function(ev){
     if(sp.y!==state.view.y||sp.m!==state.view.m){state.view={y:sp.y,m:sp.m};renderMonth(true);return;}
     renderWeek();
     document.querySelectorAll('#grid .day').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.date===state.sel));});
+    gotas();
     document.getElementById('hoyb').hidden=state.sel===ymdOf(todayDate());
     renderAgenda(true);
   }
@@ -1691,7 +1708,7 @@ document.addEventListener('click',function(ev){
   else if(a==='accent'){look.accent=t.dataset.k;saveLook();applyLook();document.querySelectorAll('#sheet [data-action=accent]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.k===look.accent));});}
   else if(a==='font'){look.font=t.dataset.k;saveLook();applyLook();document.querySelectorAll('#sheet [data-action=font]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.k===look.font));});}
   else if(a==='push'){if(pushEstado()==='on'){pushDesactivar();}else if(pushEstado()==='off'){pushActivar();}}
-  else if(a==='glass'){look.glass=!look.glass;saveLook();applyLook();t.setAttribute('aria-pressed',String(look.glass));}
+  else if(a==='glass'){look.glass=!look.glass;saveLook();applyLook();window.Vidrio.ponCantos();t.setAttribute('aria-pressed',String(look.glass));}
   else if(a==='adv-view'){state.advView=t.dataset.v;renderAdviento();}
   else if(a==='adv-door'){
     var n0=parseInt(t.dataset.n,10),pid0=advPartnerIds()[0],d0=pid0?advDoor(pid0,n0):null;
@@ -1883,7 +1900,7 @@ paintThemeBtn();
 
 
 /* ===== Cambiar de pestaña deslizando ===== */
-var TABS=['cal','lista','cartas','adviento'].slice(0,NTABS),tabDrag=null;
+var TABS=['cal','lista','cartas','adviento'].slice(0,NTABS);
 /* PG.x es el desplazamiento real de la pagina actual; PG.nb, la vecina que asoma */
 var PG={on:false,x:0,nb:null,dir:0,sp:null,top:0,d:null},GAP=0;
 function pgPan(k){return document.getElementById('p-'+k);}
@@ -1896,18 +1913,18 @@ function pgVecina(k,dir){
   e.style.position='absolute';e.style.top=PG.top+'px';e.style.left='16px';e.style.width='calc(100% - 32px)';
 }
 function pgPon(x){
-  var i=TABS.indexOf(state.tab),W=document.getElementById('pager').clientWidth+GAP,ind=document.getElementById('ind');
+  var i=TABS.indexOf(state.tab),W=document.getElementById('pager').clientWidth+GAP;
   PG.x=x;
   if(x){var dir=x<0?1:-1;pgVecina(TABS[i+dir]||null,dir);}
   pgPan(state.tab).style.transform=x?'translate3d('+x+'px,0,0)':'';
   if(PG.nb){pgPan(PG.nb).style.transform='translate3d('+(x+PG.dir*W)+'px,0,0)';}
   var f=Math.max(0,Math.min(NTABS-1,i-x/W)),n=Math.round(f);
-  ind.style.transition='none';ind.style.setProperty('--p',String(f));
+  LENTE.sigue(f,PG.on);window.Vidrio.pronto();
   document.querySelectorAll('#tabbtns button').forEach(function(b,j){b.setAttribute('aria-selected',String(j===n));});
 }
 function pgFin(){
   if(PG.sp){PG.sp.stop();PG.sp=null;}
-  PG.x=0;pgSuelta();pgLimpia(state.tab);document.getElementById('ind').style.transition='';
+  PG.x=0;pgSuelta();pgLimpia(state.tab);LENTE.a(TABS.indexOf(state.tab));window.Vidrio.pronto();
   var pg=document.getElementById('pager');
   requestAnimationFrame(function(){requestAnimationFrame(function(){if(!PG.on&&!PG.sp){pg.classList.remove('nofade');}});});
 }
@@ -1919,36 +1936,13 @@ function setTab(k){
   document.documentElement.style.setProperty('--dx',String(dir));
   state.tab=k;state.confirmTodo=null;render();
   window.scrollTo(0,0);
+  var pn=pgPan(k);window.Vidrio.entra(k==='cal'?pn.children:pn.querySelectorAll(':scope>*'),{x:dir*26});gotas();
 }
-(function(){
-  var tabs=document.getElementById('tabs'),ind=document.getElementById('ind');
-  function pos(ev){
-    var r=tabs.getBoundingClientRect(),w=(r.width-8)/NTABS;
-    return {f:Math.max(0,Math.min(NTABS-1,(ev.clientX-r.left-4)/w-0.5)),w:w};
-  }
-  tabs.addEventListener('pointerdown',function(ev){
-    if(ev.button>0){return;}
-    tabDrag={x:ev.clientX,moved:false,id:ev.pointerId,lx:ev.clientX,lt:Date.now()};
-    pressLens(true,null);
-    try{tabs.setPointerCapture(ev.pointerId);}catch(e){}
-  });
-  tabs.addEventListener('pointermove',function(ev){
-    if(!tabDrag){return;}
-    if(!tabDrag.moved&&Math.abs(ev.clientX-tabDrag.x)>6){tabDrag.moved=true;tabs.classList.add('drag');}
-    if(tabDrag.moved){var nowT=Date.now(),vv=(ev.clientX-tabDrag.lx)/Math.max(1,nowT-tabDrag.lt);tabDrag.lx=ev.clientX;tabDrag.lt=nowT;ind.style.setProperty('--sx',String(1.16+Math.min(.22,Math.abs(vv)*.18)));var p=pos(ev),n=Math.round(p.f);ind.style.setProperty('--p',String(p.f));pressLens(true,p.f);
-      document.querySelectorAll('#tabbtns button').forEach(function(bt,i){bt.setAttribute('aria-selected',String(i===n));});}
-  });
-  function end(ev,cancel){
-    if(!tabDrag){return;}
-    var p=pos(ev),was=tabDrag;tabDrag=null;
-    tabs.classList.remove('drag');pressLens(false);
-    try{tabs.releasePointerCapture(was.id);}catch(e){}
-    if(cancel){renderTabs();return;}
-    setTab(TABS[Math.round(p.f)]);
-  }
-  tabs.addEventListener('pointerup',function(ev){end(ev,false);});
-  tabs.addEventListener('pointercancel',function(ev){end(ev,true);});
-})();
+/* La lente de vidrio de las pestañas (vidrio.js) */
+var LENTE=new window.Vidrio.Lente({caja:document.getElementById('tabs'),lente:document.getElementById('ind'),base:document.getElementById('tabbtns'),barra:document.getElementById('barrav'),
+  tinte:document.getElementById('tinte'),canto:document.getElementById('cantol'),margen:3,hincha:true,
+  n:function(){return NTABS;},sel:function(){return TABS.indexOf(state.tab);},elige:function(i){setTab(TABS[i]);}});
+window.addEventListener('resize',function(){LENTE.i=-1;LENTE.a(TABS.indexOf(state.tab));});
 
 
 /* ===== Cerrar la ventana deslizando hacia abajo ===== */
@@ -1967,10 +1961,10 @@ function setTab(k){
     var y=ev.touches[0].clientY,dy=y-d.y;
     if(!d.active){
       if(sh.scrollTop>0&&!d.top){d.y=y;return;}
-      if(d.form||dy<8){return;}
+      if(d.form||(dy<8&&!(dy<-8&&d.top&&sh.scrollTop+sh.clientHeight>=sh.scrollHeight-1))){return;}
       d.active=true;d.y=y;dy=0;d.h=[];SH.h=sh.offsetHeight+40;
     }
-    ev.preventDefault();anota(d.h,y);shPon(d.y0+dy);
+    ev.preventDefault();anota(d.h,y);var ny=d.y0+dy;shPon(ny<0?goma(ny,120)*.4:ny);
   },{passive:false});
   function finish(ev){
     if(!d){return;}
@@ -1991,7 +1985,7 @@ window.Fondo.iniciar({
   muelle:muelle,proyecta:proyecta,goma:goma,anota:anota,velocidad:velocidad
 });
 /* El fondo se oscurece del todo al bajar o en las otras pestañas */
-function velo(){root.classList.toggle('bajo',state.tab!=='cal'||window.scrollY>120);}
+function velo(){root.classList.toggle('bajo',state.tab!=='cal'||window.scrollY>120);root.classList.toggle('en-cal',state.tab==='cal');}
 window.addEventListener('scroll',velo,{passive:true});
 
 
@@ -2009,17 +2003,20 @@ window.addEventListener('scroll',velo,{passive:true});
 })();
 
 
-/* ===== Pastilla de cristal (como en iOS) y paginas que siguen al dedo ===== */
-function pressLens(on){
-  var ind=document.getElementById('ind'),tb=document.getElementById('tabs');
-  tb.classList.toggle('press',!!on);
-  if(on){ind.style.setProperty('--sx','1.16');ind.style.setProperty('--sy','1.14');}
-  else{ind.style.removeProperty('--sx');ind.style.removeProperty('--sy');}
-}
+/* ===== Recorrer la semana con el dedo ===== */
+(function(){
+  var caja=document.getElementById('semana');
+  window.Vidrio.recorre(caja,{
+    pasa:function(i){var b=caja.querySelectorAll('.day')[i];if(b){state.sel=b.dataset.date;renderWeek();}},
+    fin:function(){var p=parse(state.sel);state.view={y:p.y,m:p.m};renderMonth(true);}
+  });
+})();
+
+/* ===== Paginas que siguen al dedo ===== */
 (function(){
   var pager=document.getElementById('pager');
   pager.addEventListener('touchstart',function(ev){
-    if(ev.touches.length!==1||state.sheet||ev.target.closest('input,textarea,.mwin,.mom')){return;}
+    if(ev.touches.length!==1||state.sheet||ev.target.closest('input,textarea,.mwin,.mom,.semana')){return;}
     var t=ev.touches[0],vuelo=!!PG.sp;
     if(vuelo){PG.sp.stop();PG.sp=null;}
     PG.on=vuelo;PG.d={x:t.clientX,y:t.clientY,x0:PG.x,h:[]};
@@ -2050,7 +2047,7 @@ function pressLens(on){
       pgVecina(vieja,-k);
     }
     pgPon(PG.x);
-    PG.sp=muelle({x:PG.x,to:0,v:v,r:.36,set:pgPon,done:pgFin});
+    PG.sp=muelle({x:PG.x,to:0,v:v,z:.9,r:.38,set:pgPon,done:pgFin});
   }
   pager.addEventListener('touchend',end);pager.addEventListener('touchcancel',end);
 })();
